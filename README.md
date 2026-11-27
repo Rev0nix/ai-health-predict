@@ -127,15 +127,14 @@ cd backend
 
 ---
 
-## Cloud Deployment (GitHub Pages + Render)
+## GitHub Actions & GitHub Pages Deployment
 
-1. **Frontend (GitHub Pages via GitHub Actions)**:
-   - Pushes to `main` automatically run backend tests and deploy `frontend/dist` to GitHub Pages via `.github/workflows/deploy-pages.yml`.
-2. **Backend (Free Render Blueprint via `render.yaml`)**:
-   - In [Render](https://render.com), click **New → Blueprint**, select `Rev0nix/ai-health-predict`, and enter your `GEMINI_API_KEY` when prompted.
-   - Copy your Render service URL (e.g., `https://ai-health-predict-api.onrender.com`).
-3. **Connect Frontend to Live Backend**:
-   - In GitHub Repository **Settings → Secrets and variables → Actions → Variables**, add `VITE_API_BASE_URL` = your Render URL, then re-run the **CI & Deploy Frontend to GitHub Pages** workflow (or pass it via **Run workflow**).
+The frontend is tested, built, and deployed to **GitHub Pages** exclusively via **GitHub Actions** (`.github/workflows/deploy-pages.yml`) on every push to `main`:
+1. `backend-tests` runs `pytest -v` against the FastAPI + SQLite + Scikit-learn backend.
+2. `build-frontend` compiles the React Vite bundle (`VITE_BASE_PATH=/ai-health-predict/`).
+3. `deploy` publishes `frontend/dist` to GitHub Pages (`https://rev0nix.github.io/ai-health-predict/`).
+
+> **Note:** GitHub Pages hosts static frontend files only and cannot run Python/FastAPI servers. To use the full-stack features (authentication, SQLite persistence, Scikit-learn predictions, and LLM chat) with the GitHub Pages frontend, start the FastAPI backend locally on port `8000` (or set `VITE_API_BASE_URL` in GitHub Repository Variables and re-run the GitHub Actions workflow if your FastAPI backend runs at another URL).
 
 ---
 

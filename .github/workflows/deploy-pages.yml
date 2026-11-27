@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       api_base_url:
-        description: "Live FastAPI Backend URL (e.g. https://ai-health-predict-api.onrender.com)"
+        description: "Optional FastAPI Backend URL (defaults to http://localhost:8000)"
         required: false
         default: ""
 
