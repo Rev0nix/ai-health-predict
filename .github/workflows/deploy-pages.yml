@@ -4,6 +4,11 @@ on:
   push:
     branches: ["main"]
   workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: "Live FastAPI Backend URL (e.g. https://ai-health-predict-api.onrender.com)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -58,7 +63,7 @@ jobs:
       - name: Build production bundle for GitHub Pages
         env:
           VITE_BASE_PATH: /ai-health-predict/
-          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          VITE_API_BASE_URL: ${{ github.event.inputs.api_base_url || vars.VITE_API_BASE_URL }}
         run: |
           cd frontend
           npm run build

@@ -127,9 +127,15 @@ cd backend
 
 ---
 
-## GitHub Pages Deployment
+## Cloud Deployment (GitHub Pages + Render)
 
-The frontend is automatically built and deployed to GitHub Pages via `.github/workflows/deploy-pages.yml` on every push to `main`. Set `VITE_API_BASE_URL` in GitHub Repository Variables (`Settings → Secrets and variables → Actions → Variables`) to point the deployed frontend to your hosted FastAPI backend URL.
+1. **Frontend (GitHub Pages via GitHub Actions)**:
+   - Pushes to `main` automatically run backend tests and deploy `frontend/dist` to GitHub Pages via `.github/workflows/deploy-pages.yml`.
+2. **Backend (Free Render Blueprint via `render.yaml`)**:
+   - In [Render](https://render.com), click **New → Blueprint**, select `Rev0nix/ai-health-predict`, and enter your `GEMINI_API_KEY` when prompted.
+   - Copy your Render service URL (e.g., `https://ai-health-predict-api.onrender.com`).
+3. **Connect Frontend to Live Backend**:
+   - In GitHub Repository **Settings → Secrets and variables → Actions → Variables**, add `VITE_API_BASE_URL` = your Render URL, then re-run the **CI & Deploy Frontend to GitHub Pages** workflow (or pass it via **Run workflow**).
 
 ---
 
