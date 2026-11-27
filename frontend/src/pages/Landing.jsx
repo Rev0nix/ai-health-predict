@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import Logo from "../components/common/Logo";
 import DisclaimerBanner from "../components/common/DisclaimerBanner";
-import { getApiBaseUrl, setApiBaseUrl, systemApi } from "../services/api";
+import { getApiBaseUrl, setApiBaseUrl, setPreviewMode, systemApi } from "../services/api";
 import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../context/ToastContext";
 
@@ -32,9 +32,10 @@ export default function Landing() {
     setApiStatus("checking");
     try {
       await systemApi.health();
+      setPreviewMode(false);
       setApiStatus("online");
     } catch {
-      setApiStatus("offline");
+      setApiStatus("preview");
     }
   };
 
@@ -120,7 +121,7 @@ export default function Landing() {
                     : "bg-slate-400"
                 }`}
               />
-              API {apiStatus === "online" ? "Connected" : "Config"}
+              API {apiStatus === "online" ? "Connected" : apiStatus === "checking" ? "Checking..." : "Preview Mode"}
             </button>
 
             {user ? (

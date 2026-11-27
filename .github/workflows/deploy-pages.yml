@@ -58,6 +58,7 @@ jobs:
       - name: Build production bundle for GitHub Pages
         env:
           VITE_BASE_PATH: /ai-health-predict/
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
         run: |
           cd frontend
           npm run build

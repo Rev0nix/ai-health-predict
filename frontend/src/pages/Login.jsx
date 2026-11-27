@@ -5,7 +5,13 @@ import Logo from "../components/common/Logo";
 import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../context/ToastContext";
 import { extractApiError } from "../utils/formatters";
-import { getApiBaseUrl, setApiBaseUrl } from "../services/api";
+import {
+  getApiBaseUrl,
+  isPreviewMode,
+  setApiBaseUrl,
+  setPreviewMode,
+  systemApi,
+} from "../services/api";
 
 export default function Login() {
   const { login } = useAuth();
@@ -25,10 +31,35 @@ export default function Login() {
     setSubmitting(true);
     try {
       const user = await login({ email, password });
-      addToast(`Welcome back, ${user.full_name}!`, "success");
+      addToast(
+        isPreviewMode()
+          ? `Signed in (Static Browser Preview Mode) as ${user.full_name}`
+          : `Welcome back, ${user.full_name}!`,
+        "success"
+      );
       navigate(user.role === "admin" ? "/admin" : "/dashboard");
     } catch (err) {
       const msg = extractApiError(err, "Invalid credentials.");
+      setError(msg);
+      addToast(msg, "error");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDemoSignIn = async (demoEmail, demoPassword) => {
+    setError("");
+    setSubmitting(true);
+    try {
+      setPreviewMode(true);
+      const user = await login({ email: demoEmail, password: demoPassword });
+      addToast(
+        `Signed in as ${user.full_name} (Static Preview Mode)`,
+        "success"
+      );
+      navigate(user.role === "admin" ? "/admin" : "/dashboard");
+    } catch (err) {
+      const msg = extractApiError(err, "Demo sign-in failed.");
       setError(msg);
       addToast(msg, "error");
     } finally {
@@ -104,7 +135,35 @@ export default function Login() {
             </button>
           </form>
 
-          <div className="mt-6 border-t border-slate-100 pt-4 text-center text-xs text-slate-500">
+          <div className="mt-5 rounded-xl border border-cyan-200/80 bg-ice-50 p-3.5 space-y-2">
+            <p className="text-[11px] font-semibold text-navy-800">
+              Instant Live Demo Access (GitHub Pages Preview / Local)
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() =>
+                  handleDemoSignIn("demo@aihealthpredict.local", "DemoUser123!")
+                }
+                className="btn-secondary !py-2 !text-xs"
+              >
+                Demo Member
+              </button>
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() =>
+                  handleDemoSignIn("admin@aihealthpredict.local", "DemoAdmin123!")
+                }
+                className="btn-secondary !py-2 !text-xs"
+              >
+                Demo Admin
+              </button>
+            </div>
+          </div>
+
+          <div className="mt-5 border-t border-slate-100 pt-4 text-center text-xs text-slate-500">
             Don&apos;t have an account?{" "}
             <Link
               to="/register"
@@ -133,9 +192,15 @@ export default function Login() {
                 />
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={async () => {
                     setApiBaseUrl(apiUrl);
-                    addToast("Backend URL saved.", "info");
+                    try {
+                      await systemApi.health();
+                      setPreviewMode(false);
+                      addToast("Connected to live FastAPI backend!", "success");
+                    } catch {
+                      addToast("Saved URL (backend currently unreachable; preview fallback remains active).", "info");
+                    }
                     setShowApiBox(false);
                   }}
                   className="btn-secondary !py-1.5 !px-3 !text-xs"

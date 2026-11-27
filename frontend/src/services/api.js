@@ -1,4 +1,6 @@
 import axios from "axios";
+import { previewBackend } from "./localPreviewService";
+import metricsReport from "../data/metrics_report.json";
 
 const DEFAULT_API_URL =
   import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
@@ -17,9 +19,21 @@ export function setApiBaseUrl(url) {
   api.defaults.baseURL = getApiBaseUrl();
 }
 
+export function isPreviewMode() {
+  return localStorage.getItem("ahp_preview_mode") === "true";
+}
+
+export function setPreviewMode(enabled) {
+  if (enabled) {
+    localStorage.setItem("ahp_preview_mode", "true");
+  } else {
+    localStorage.removeItem("ahp_preview_mode");
+  }
+}
+
 const api = axios.create({
   baseURL: getApiBaseUrl(),
-  timeout: 20000,
+  timeout: 15000,
   headers: {
     "Content-Type": "application/json",
   },
@@ -47,51 +61,159 @@ api.interceptors.response.use(
   }
 );
 
+async function withFallback(liveCall, previewCall) {
+  if (isPreviewMode()) {
+    return { data: previewCall() };
+  }
+  try {
+    return await liveCall();
+  } catch (err) {
+    // On static hosts (like GitHub Pages) when no FastAPI backend is reachable,
+    // gracefully activate Static Preview Mode instead of blocking the user.
+    if (!err?.response) {
+      setPreviewMode(true);
+      return { data: previewCall() };
+    }
+    throw err;
+  }
+}
+
 export const authApi = {
-  register: (data) => api.post("/api/auth/register", data),
-  login: (data) => api.post("/api/auth/login", data),
-  me: () => api.get("/api/auth/me"),
+  register: (data) =>
+    withFallback(
+      () => api.post("/api/auth/register", data),
+      () => previewBackend.register(data)
+    ),
+  login: (data) =>
+    withFallback(
+      () => api.post("/api/auth/login", data),
+      () => previewBackend.login(data)
+    ),
+  me: () =>
+    withFallback(
+      () => api.get("/api/auth/me"),
+      () => previewBackend.me()
+    ),
 };
 
 export const userApi = {
-  getProfile: () => api.get("/api/users/profile"),
-  updateProfile: (data) => api.put("/api/users/profile", data),
-  changePassword: (data) => api.put("/api/users/password", data),
-  deleteAccount: () => api.delete("/api/users/profile"),
+  getProfile: () =>
+    withFallback(
+      () => api.get("/api/users/profile"),
+      () => previewBackend.me()
+    ),
+  updateProfile: (data) =>
+    withFallback(
+      () => api.put("/api/users/profile", data),
+      () => previewBackend.updateProfile(data)
+    ),
+  changePassword: (data) =>
+    withFallback(
+      () => api.put("/api/users/password", data),
+      () => previewBackend.changePassword(data)
+    ),
+  deleteAccount: () =>
+    withFallback(
+      () => api.delete("/api/users/profile"),
+      () => previewBackend.deleteAccount()
+    ),
 };
 
 export const assessmentApi = {
-  create: (data) => api.post("/api/assessments", data),
-  list: () => api.get("/api/assessments"),
-  getById: (id) => api.get(`/api/assessments/${id}`),
-  remove: (id) => api.delete(`/api/assessments/${id}`),
+  create: (data) =>
+    withFallback(
+      () => api.post("/api/assessments", data),
+      () => previewBackend.createAssessment(data)
+    ),
+  list: () =>
+    withFallback(
+      () => api.get("/api/assessments"),
+      () => previewBackend.listAssessments()
+    ),
+  getById: (id) =>
+    withFallback(
+      () => api.get(`/api/assessments/${id}`),
+      () =>
+        previewBackend
+          .listAssessments()
+          .find((a) => a.id === Number(id))
+    ),
+  remove: (id) =>
+    withFallback(
+      () => api.delete(`/api/assessments/${id}`),
+      () => previewBackend.deleteAssessment(id)
+    ),
 };
 
 export const predictionApi = {
-  modelsInfo: () => api.get("/api/predictions/models-info"),
-  diabetes: (data) => api.post("/api/predictions/diabetes", data),
-  heartDisease: (data) => api.post("/api/predictions/heart-disease", data),
-  general: (data) => api.post("/api/predictions/general", data),
+  modelsInfo: () =>
+    withFallback(
+      () => api.get("/api/predictions/models-info"),
+      () => metricsReport
+    ),
+  diabetes: (data) =>
+    withFallback(
+      () => api.post("/api/predictions/diabetes", data),
+      () => previewBackend.predict("diabetes", data)
+    ),
+  heartDisease: (data) =>
+    withFallback(
+      () => api.post("/api/predictions/heart-disease", data),
+      () => previewBackend.predict("heart_disease", data)
+    ),
+  general: (data) =>
+    withFallback(
+      () => api.post("/api/predictions/general", data),
+      () => previewBackend.predict("general", data)
+    ),
 };
 
 export const historyApi = {
-  list: (params) => api.get("/api/history", { params }),
-  trends: () => api.get("/api/history/trends"),
+  list: (params) =>
+    withFallback(
+      () => api.get("/api/history", { params }),
+      () => previewBackend.getTrends().points
+    ),
+  trends: () =>
+    withFallback(
+      () => api.get("/api/history/trends"),
+      () => previewBackend.getTrends()
+    ),
 };
 
 export const chatApi = {
-  send: (data) => api.post("/api/chat", data),
-  history: () => api.get("/api/chat/history"),
-  clear: () => api.delete("/api/chat/history"),
+  send: (data) =>
+    withFallback(
+      () => api.post("/api/chat", data),
+      () => previewBackend.sendChat(data)
+    ),
+  history: () =>
+    withFallback(
+      () => api.get("/api/chat/history"),
+      () => previewBackend.chatHistory()
+    ),
+  clear: () =>
+    withFallback(
+      () => api.delete("/api/chat/history"),
+      () => previewBackend.clearChat()
+    ),
 };
 
 export const adminApi = {
-  dashboard: () => api.get("/api/admin/dashboard"),
-  updateUser: (userId, data) => api.patch(`/api/admin/users/${userId}`, data),
+  dashboard: () =>
+    withFallback(
+      () => api.get("/api/admin/dashboard"),
+      () => previewBackend.adminDashboard()
+    ),
+  updateUser: (userId, data) =>
+    withFallback(
+      () => api.patch(`/api/admin/users/${userId}`, data),
+      () => previewBackend.adminUpdateUser(userId, data)
+    ),
 };
 
 export const systemApi = {
-  health: () => api.get("/api/health", { timeout: 5000 }),
+  health: () => api.get("/api/health", { timeout: 3500 }),
 };
 
 export default api;
