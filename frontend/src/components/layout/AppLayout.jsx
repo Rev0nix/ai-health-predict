@@ -16,7 +16,6 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "../../hooks/useAuth";
-import { isPreviewMode, setPreviewMode, systemApi } from "../../services/api";
 import Logo from "../common/Logo";
 
 const NAV_ITEMS = [
@@ -159,23 +158,6 @@ export default function AppLayout() {
             <div className="hidden sm:flex items-center gap-2 text-xs font-medium text-slate-500">
               <Activity className="h-3.5 w-3.5 text-teal-600" />
               <span>Preventive Wellness Screening Workspace</span>
-              {isPreviewMode() && (
-                <button
-                  onClick={async () => {
-                    try {
-                      await systemApi.health();
-                      setPreviewMode(false);
-                      window.location.reload();
-                    } catch {
-                      /* stay in preview */
-                    }
-                  }}
-                  title="Running in Static Browser Preview Mode because FastAPI backend is not reachable. Click to retry FastAPI connection."
-                  className="ml-2 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 hover:bg-amber-100"
-                >
-                  Static Preview Mode · Retry FastAPI
-                </button>
-              )}
             </div>
           </div>
 

@@ -10,6 +10,7 @@ export default function VitalInputField({
   unit,
   required = true,
   placeholder,
+  icon: Icon,
 }) {
   return (
     <div>
@@ -20,19 +21,22 @@ export default function VitalInputField({
         <span>{label}</span>
         {unit && <span className="font-normal text-slate-400">{unit}</span>}
       </label>
-      <input
-        id={name}
-        name={name}
-        type={type}
-        value={value}
-        onChange={onChange}
-        min={min}
-        max={max}
-        step={step}
-        required={required}
-        placeholder={placeholder}
-        className="input-field"
-      />
+      <div className="input-wrapper">
+        {Icon && <Icon className="input-icon" />}
+        <input
+          id={name}
+          name={name}
+          type={type}
+          value={value}
+          onChange={onChange}
+          min={min}
+          max={max}
+          step={step}
+          required={required}
+          placeholder={placeholder}
+          className={Icon ? "input-field input-field-icon" : "input-field"}
+        />
+      </div>
     </div>
   );
 }

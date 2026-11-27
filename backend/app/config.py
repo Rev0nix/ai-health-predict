@@ -21,8 +21,16 @@ class Settings(BaseSettings):
     cors_origins: str = (
         "http://localhost:5173,http://127.0.0.1:5173,https://rev0nix.github.io"
     )
+
+    # AI Provider Configuration (Gemini preferred, OpenAI-compatible supported)
+    ai_provider: str = "auto"  # auto | gemini | openai
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-2.5-flash"
     openai_api_key: str = ""
     openai_model: str = "gpt-4o-mini"
+    openai_base_url: str = "https://api.openai.com/v1"
+    ai_timeout_seconds: float = 25.0
+
     admin_email: str = "admin@aihealthpredict.local"
     admin_password: str = ""
 

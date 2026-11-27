@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, Lock, Mail, User } from "lucide-react";
+import { ArrowRight, Calendar, Lock, Mail, User } from "lucide-react";
 import Logo from "../components/common/Logo";
 import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../context/ToastContext";
@@ -15,6 +15,7 @@ export default function Register() {
     full_name: "",
     email: "",
     password: "",
+    confirm_password: "",
     age: "",
     gender: "",
     consent_given: true,
@@ -33,6 +34,10 @@ export default function Register() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+    if (form.password !== form.confirm_password) {
+      setError("Passwords do not match.");
+      return;
+    }
     if (!form.consent_given) {
       setError("Please review and accept the educational data storage consent.");
       return;
@@ -83,83 +88,131 @@ export default function Register() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-navy-800">
+              <label
+                htmlFor="reg-name"
+                className="mb-1.5 block text-xs font-semibold text-navy-800"
+              >
                 Full Name
               </label>
-              <div className="relative">
-                <User className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+              <div className="input-wrapper">
+                <User className="input-icon" />
                 <input
+                  id="reg-name"
                   name="full_name"
                   type="text"
                   required
                   minLength={2}
                   value={form.full_name}
                   onChange={handleChange}
-                  placeholder="Dr. / Alex Rivera"
-                  className="input-field pl-10"
+                  placeholder="Alex Rivera"
+                  className="input-field input-field-icon"
                 />
               </div>
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-navy-800">
+              <label
+                htmlFor="reg-email"
+                className="mb-1.5 block text-xs font-semibold text-navy-800"
+              >
                 Email Address
               </label>
-              <div className="relative">
-                <Mail className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+              <div className="input-wrapper">
+                <Mail className="input-icon" />
                 <input
+                  id="reg-email"
                   name="email"
                   type="email"
                   required
                   value={form.email}
                   onChange={handleChange}
                   placeholder="alex@example.com"
-                  className="input-field pl-10"
+                  className="input-field input-field-icon"
                 />
               </div>
             </div>
 
-            <div>
-              <label className="mb-1.5 block text-xs font-semibold text-navy-800">
-                Password (min. 8 characters)
-              </label>
-              <div className="relative">
-                <Lock className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
-                <input
-                  name="password"
-                  type="password"
-                  required
-                  minLength={8}
-                  value={form.password}
-                  onChange={handleChange}
-                  placeholder="Create a strong password"
-                  className="input-field pl-10"
-                />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="reg-password"
+                  className="mb-1.5 block text-xs font-semibold text-navy-800"
+                >
+                  Password (min. 8 chars)
+                </label>
+                <div className="input-wrapper">
+                  <Lock className="input-icon" />
+                  <input
+                    id="reg-password"
+                    name="password"
+                    type="password"
+                    required
+                    minLength={8}
+                    value={form.password}
+                    onChange={handleChange}
+                    placeholder="Create password"
+                    className="input-field input-field-icon"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="reg-confirm-password"
+                  className="mb-1.5 block text-xs font-semibold text-navy-800"
+                >
+                  Confirm Password
+                </label>
+                <div className="input-wrapper">
+                  <Lock className="input-icon" />
+                  <input
+                    id="reg-confirm-password"
+                    name="confirm_password"
+                    type="password"
+                    required
+                    minLength={8}
+                    value={form.confirm_password}
+                    onChange={handleChange}
+                    placeholder="Confirm password"
+                    className="input-field input-field-icon"
+                  />
+                </div>
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-navy-800">
+                <label
+                  htmlFor="reg-age"
+                  className="mb-1.5 block text-xs font-semibold text-navy-800"
+                >
                   Age
                 </label>
-                <input
-                  name="age"
-                  type="number"
-                  required
-                  min={13}
-                  max={120}
-                  value={form.age}
-                  onChange={handleChange}
-                  placeholder="28"
-                  className="input-field"
-                />
+                <div className="input-wrapper">
+                  <Calendar className="input-icon" />
+                  <input
+                    id="reg-age"
+                    name="age"
+                    type="number"
+                    required
+                    min={13}
+                    max={120}
+                    value={form.age}
+                    onChange={handleChange}
+                    placeholder="28"
+                    className="input-field input-field-icon"
+                  />
+                </div>
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-navy-800">
+                <label
+                  htmlFor="reg-gender"
+                  className="mb-1.5 block text-xs font-semibold text-navy-800"
+                >
                   Gender (Optional)
                 </label>
                 <select
+                  id="reg-gender"
                   name="gender"
                   value={form.gender}
                   onChange={handleChange}
@@ -192,7 +245,7 @@ export default function Register() {
             <button
               type="submit"
               disabled={submitting}
-              className="btn-primary w-full !py-3"
+              className="btn-primary w-full !h-12"
             >
               {submitting ? "Creating Account..." : "Create Account"}
               <ArrowRight className="h-4 w-4" />

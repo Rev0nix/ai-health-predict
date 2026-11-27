@@ -1,46 +1,17 @@
 import axios from "axios";
-import { previewBackend } from "./localPreviewService";
-import metricsReport from "../data/metrics_report.json";
 
-const DEFAULT_API_URL =
+const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
 
-export function getApiBaseUrl() {
-  return localStorage.getItem("ahp_api_url") || DEFAULT_API_URL;
-}
-
-export function setApiBaseUrl(url) {
-  const cleaned = url.trim().replace(/\/+$/, "");
-  if (cleaned) {
-    localStorage.setItem("ahp_api_url", cleaned);
-  } else {
-    localStorage.removeItem("ahp_api_url");
-  }
-  api.defaults.baseURL = getApiBaseUrl();
-}
-
-export function isPreviewMode() {
-  return localStorage.getItem("ahp_preview_mode") === "true";
-}
-
-export function setPreviewMode(enabled) {
-  if (enabled) {
-    localStorage.setItem("ahp_preview_mode", "true");
-  } else {
-    localStorage.removeItem("ahp_preview_mode");
-  }
-}
-
 const api = axios.create({
-  baseURL: getApiBaseUrl(),
-  timeout: 15000,
+  baseURL: API_BASE_URL,
+  timeout: 30000,
   headers: {
     "Content-Type": "application/json",
   },
 });
 
 api.interceptors.request.use((config) => {
-  config.baseURL = getApiBaseUrl();
   const token = localStorage.getItem("ahp_token");
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
@@ -61,159 +32,51 @@ api.interceptors.response.use(
   }
 );
 
-async function withFallback(liveCall, previewCall) {
-  if (isPreviewMode()) {
-    return { data: previewCall() };
-  }
-  try {
-    return await liveCall();
-  } catch (err) {
-    // On static hosts (like GitHub Pages) when no FastAPI backend is reachable,
-    // gracefully activate Static Preview Mode instead of blocking the user.
-    if (!err?.response) {
-      setPreviewMode(true);
-      return { data: previewCall() };
-    }
-    throw err;
-  }
-}
-
 export const authApi = {
-  register: (data) =>
-    withFallback(
-      () => api.post("/api/auth/register", data),
-      () => previewBackend.register(data)
-    ),
-  login: (data) =>
-    withFallback(
-      () => api.post("/api/auth/login", data),
-      () => previewBackend.login(data)
-    ),
-  me: () =>
-    withFallback(
-      () => api.get("/api/auth/me"),
-      () => previewBackend.me()
-    ),
+  register: (data) => api.post("/api/auth/register", data),
+  login: (data) => api.post("/api/auth/login", data),
+  me: () => api.get("/api/auth/me"),
 };
 
 export const userApi = {
-  getProfile: () =>
-    withFallback(
-      () => api.get("/api/users/profile"),
-      () => previewBackend.me()
-    ),
-  updateProfile: (data) =>
-    withFallback(
-      () => api.put("/api/users/profile", data),
-      () => previewBackend.updateProfile(data)
-    ),
-  changePassword: (data) =>
-    withFallback(
-      () => api.put("/api/users/password", data),
-      () => previewBackend.changePassword(data)
-    ),
-  deleteAccount: () =>
-    withFallback(
-      () => api.delete("/api/users/profile"),
-      () => previewBackend.deleteAccount()
-    ),
+  getProfile: () => api.get("/api/users/profile"),
+  updateProfile: (data) => api.put("/api/users/profile", data),
+  changePassword: (data) => api.put("/api/users/password", data),
+  deleteAccount: () => api.delete("/api/users/profile"),
 };
 
 export const assessmentApi = {
-  create: (data) =>
-    withFallback(
-      () => api.post("/api/assessments", data),
-      () => previewBackend.createAssessment(data)
-    ),
-  list: () =>
-    withFallback(
-      () => api.get("/api/assessments"),
-      () => previewBackend.listAssessments()
-    ),
-  getById: (id) =>
-    withFallback(
-      () => api.get(`/api/assessments/${id}`),
-      () =>
-        previewBackend
-          .listAssessments()
-          .find((a) => a.id === Number(id))
-    ),
-  remove: (id) =>
-    withFallback(
-      () => api.delete(`/api/assessments/${id}`),
-      () => previewBackend.deleteAssessment(id)
-    ),
+  create: (data) => api.post("/api/assessments", data),
+  list: () => api.get("/api/assessments"),
+  getById: (id) => api.get(`/api/assessments/${id}`),
+  remove: (id) => api.delete(`/api/assessments/${id}`),
 };
 
 export const predictionApi = {
-  modelsInfo: () =>
-    withFallback(
-      () => api.get("/api/predictions/models-info"),
-      () => metricsReport
-    ),
-  diabetes: (data) =>
-    withFallback(
-      () => api.post("/api/predictions/diabetes", data),
-      () => previewBackend.predict("diabetes", data)
-    ),
-  heartDisease: (data) =>
-    withFallback(
-      () => api.post("/api/predictions/heart-disease", data),
-      () => previewBackend.predict("heart_disease", data)
-    ),
-  general: (data) =>
-    withFallback(
-      () => api.post("/api/predictions/general", data),
-      () => previewBackend.predict("general", data)
-    ),
+  modelsInfo: () => api.get("/api/predictions/models-info"),
+  diabetes: (data) => api.post("/api/predictions/diabetes", data),
+  heartDisease: (data) => api.post("/api/predictions/heart-disease", data),
+  general: (data) => api.post("/api/predictions/general", data),
 };
 
 export const historyApi = {
-  list: (params) =>
-    withFallback(
-      () => api.get("/api/history", { params }),
-      () => previewBackend.getTrends().points
-    ),
-  trends: () =>
-    withFallback(
-      () => api.get("/api/history/trends"),
-      () => previewBackend.getTrends()
-    ),
+  list: (params) => api.get("/api/history", { params }),
+  trends: () => api.get("/api/history/trends"),
 };
 
 export const chatApi = {
-  send: (data) =>
-    withFallback(
-      () => api.post("/api/chat", data),
-      () => previewBackend.sendChat(data)
-    ),
-  history: () =>
-    withFallback(
-      () => api.get("/api/chat/history"),
-      () => previewBackend.chatHistory()
-    ),
-  clear: () =>
-    withFallback(
-      () => api.delete("/api/chat/history"),
-      () => previewBackend.clearChat()
-    ),
+  send: (data) => api.post("/api/chat", data),
+  history: () => api.get("/api/chat/history"),
+  clear: () => api.delete("/api/chat/history"),
 };
 
 export const adminApi = {
-  dashboard: () =>
-    withFallback(
-      () => api.get("/api/admin/dashboard"),
-      () => previewBackend.adminDashboard()
-    ),
-  updateUser: (userId, data) =>
-    withFallback(
-      () => api.patch(`/api/admin/users/${userId}`, data),
-      () => previewBackend.adminUpdateUser(userId, data)
-    ),
+  dashboard: () => api.get("/api/admin/dashboard"),
+  updateUser: (userId, data) => api.patch(`/api/admin/users/${userId}`, data),
 };
 
 export const systemApi = {
-  health: () => api.get("/api/health", { timeout: 3500 }),
+  health: () => api.get("/api/health", { timeout: 5000 }),
 };
 
 export default api;

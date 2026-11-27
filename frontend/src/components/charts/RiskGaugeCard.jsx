@@ -72,12 +72,6 @@ export default function RiskGaugeCard({ prediction }) {
           </ul>
         </div>
       )}
-
-      {prediction.is_demo_mode && (
-        <p className="rounded-lg bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-800">
-          Demo Mode Active: Trained Joblib artifact unavailable; showing heuristic fallback.
-        </p>
-      )}
     </div>
   );
 }

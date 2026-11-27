@@ -38,7 +38,7 @@ export function extractApiError(err, fallback = "Something went wrong.") {
     return detail.map((d) => d.msg || String(d)).join("; ");
   }
   if (err?.message === "Network Error") {
-    return "Unable to reach the FastAPI backend. Ensure the server is running or check Backend URL settings.";
+    return "Unable to connect to the server. Please verify the API service is running and try again.";
   }
   return fallback;
 }

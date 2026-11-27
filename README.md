@@ -68,7 +68,7 @@ All models are trained on **legitimate public research datasets** using stratifi
 
 ## Installation & Running Locally
 
-### 1. Backend Setup (FastAPI + ML)
+### 1. Backend Setup (FastAPI + ML + AI Assistant)
 
 ```bash
 cd backend
@@ -76,6 +76,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
+# Add your GEMINI_API_KEY (or OPENAI_API_KEY) in backend/.env for the AI Health Assistant
 # Optional: train/re-evaluate all ML models from backend/datasets/
 python -m app.ml.train_all
 # Start FastAPI server
@@ -128,7 +129,7 @@ cd backend
 
 ## GitHub Pages Deployment
 
-The frontend is automatically built and deployed to GitHub Pages via `.github/workflows/deploy-pages.yml` on every push to `main`. When viewing the hosted static frontend on GitHub Pages, click **API Config** in the top bar (or on the Login page) to connect to your running FastAPI server URL.
+The frontend is automatically built and deployed to GitHub Pages via `.github/workflows/deploy-pages.yml` on every push to `main`. Set `VITE_API_BASE_URL` in GitHub Repository Variables (`Settings → Secrets and variables → Actions → Variables`) to point the deployed frontend to your hosted FastAPI backend URL.
 
 ---
 

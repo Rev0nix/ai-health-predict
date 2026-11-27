@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
@@ -11,45 +10,15 @@ import {
   HeartPulse,
   Lock,
   Mail,
-  Server,
   ShieldCheck,
   TrendingUp,
 } from "lucide-react";
 import Logo from "../components/common/Logo";
 import DisclaimerBanner from "../components/common/DisclaimerBanner";
-import { getApiBaseUrl, setApiBaseUrl, setPreviewMode, systemApi } from "../services/api";
 import { useAuth } from "../hooks/useAuth";
-import { useToast } from "../context/ToastContext";
 
 export default function Landing() {
   const { user } = useAuth();
-  const { addToast } = useToast();
-  const [apiStatus, setApiStatus] = useState("checking");
-  const [apiInput, setApiInput] = useState(getApiBaseUrl());
-  const [showConfig, setShowConfig] = useState(false);
-
-  const checkBackend = async () => {
-    setApiStatus("checking");
-    try {
-      await systemApi.health();
-      setPreviewMode(false);
-      setApiStatus("online");
-    } catch {
-      setApiStatus("preview");
-    }
-  };
-
-  useEffect(() => {
-    checkBackend();
-  }, []);
-
-  const handleSaveApi = (e) => {
-    e.preventDefault();
-    setApiBaseUrl(apiInput);
-    addToast("Backend API endpoint updated.", "success");
-    setShowConfig(false);
-    checkBackend();
-  };
 
   const features = [
     {
@@ -107,23 +76,6 @@ export default function Landing() {
           </nav>
 
           <div className="flex items-center gap-2.5">
-            <button
-              onClick={() => setShowConfig((v) => !v)}
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-ice-50"
-              title="Configure FastAPI Backend URL"
-            >
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  apiStatus === "online"
-                    ? "bg-emerald-500"
-                    : apiStatus === "checking"
-                    ? "bg-amber-400 animate-pulse"
-                    : "bg-slate-400"
-                }`}
-              />
-              API {apiStatus === "online" ? "Connected" : apiStatus === "checking" ? "Checking..." : "Preview Mode"}
-            </button>
-
             {user ? (
               <Link to="/dashboard" className="btn-primary !py-2">
                 Go to Dashboard
@@ -141,33 +93,6 @@ export default function Landing() {
             )}
           </div>
         </div>
-
-        {showConfig && (
-          <div className="border-t border-slate-200 bg-ice-50 px-4 py-3">
-            <form
-              onSubmit={handleSaveApi}
-              className="mx-auto flex max-w-3xl flex-wrap items-center gap-3 text-xs"
-            >
-              <Server className="h-4 w-4 text-teal-600 shrink-0" />
-              <span className="font-semibold text-navy-800">
-                FastAPI Backend URL:
-              </span>
-              <input
-                type="url"
-                value={apiInput}
-                onChange={(e) => setApiInput(e.target.value)}
-                placeholder="http://localhost:8000"
-                className="input-field !py-1.5 !w-64"
-              />
-              <button type="submit" className="btn-primary !py-1.5 !px-3 !text-xs">
-                Save & Test
-              </button>
-              <span className="text-slate-500">
-                Status: <strong>{apiStatus}</strong>
-              </span>
-            </form>
-          </div>
-        )}
       </header>
 
       {/* Hero Section */}

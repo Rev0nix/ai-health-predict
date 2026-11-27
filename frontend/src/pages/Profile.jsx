@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { KeyRound, Save, Shield, Trash2, UserCheck } from "lucide-react";
+import { KeyRound, Lock, Mail, Save, Shield, Trash2, User, UserCheck } from "lucide-react";
 import { userApi } from "../services/api";
 import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../context/ToastContext";
@@ -98,27 +98,34 @@ export default function Profile() {
             <label className="mb-1.5 block text-xs font-semibold text-navy-800">
               Full Name
             </label>
-            <input
-              type="text"
-              required
-              value={profile.full_name}
-              onChange={(e) =>
-                setProfile({ ...profile, full_name: e.target.value })
-              }
-              className="input-field"
-            />
+            <div className="input-wrapper">
+              <User className="input-icon" />
+              <input
+                type="text"
+                required
+                value={profile.full_name}
+                onChange={(e) =>
+                  setProfile({ ...profile, full_name: e.target.value })
+                }
+                placeholder="Your full name"
+                className="input-field input-field-icon"
+              />
+            </div>
           </div>
 
           <div>
             <label className="mb-1.5 block text-xs font-semibold text-navy-800">
               Email Address
             </label>
-            <input
-              type="email"
-              disabled
-              value={user?.email || ""}
-              className="input-field bg-slate-50 text-slate-500"
-            />
+            <div className="input-wrapper">
+              <Mail className="input-icon" />
+              <input
+                type="email"
+                disabled
+                value={user?.email || ""}
+                className="input-field input-field-icon bg-slate-50 text-slate-500"
+              />
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -188,31 +195,39 @@ export default function Profile() {
             <label className="mb-1.5 block text-xs font-semibold text-navy-800">
               Current Password
             </label>
-            <input
-              type="password"
-              required
-              value={passwords.current_password}
-              onChange={(e) =>
-                setPasswords({ ...passwords, current_password: e.target.value })
-              }
-              className="input-field"
-            />
+            <div className="input-wrapper">
+              <Lock className="input-icon" />
+              <input
+                type="password"
+                required
+                value={passwords.current_password}
+                onChange={(e) =>
+                  setPasswords({ ...passwords, current_password: e.target.value })
+                }
+                placeholder="Current password"
+                className="input-field input-field-icon"
+              />
+            </div>
           </div>
 
           <div>
             <label className="mb-1.5 block text-xs font-semibold text-navy-800">
               New Password (min. 8 characters)
             </label>
-            <input
-              type="password"
-              required
-              minLength={8}
-              value={passwords.new_password}
-              onChange={(e) =>
-                setPasswords({ ...passwords, new_password: e.target.value })
-              }
-              className="input-field"
-            />
+            <div className="input-wrapper">
+              <Lock className="input-icon" />
+              <input
+                type="password"
+                required
+                minLength={8}
+                value={passwords.new_password}
+                onChange={(e) =>
+                  setPasswords({ ...passwords, new_password: e.target.value })
+                }
+                placeholder="New password"
+                className="input-field input-field-icon"
+              />
+            </div>
           </div>
 
           <button type="submit" disabled={savingPwd} className="btn-secondary">

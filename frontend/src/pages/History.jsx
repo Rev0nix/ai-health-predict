@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Calendar, Eye, History as HistoryIcon, Trash2, X } from "lucide-react";
+import { Calendar, Eye, History as HistoryIcon, Search, Trash2, X } from "lucide-react";
 import { assessmentApi, historyApi } from "../services/api";
 import { useToast } from "../context/ToastContext";
 import LoadingSkeleton from "../components/common/LoadingSkeleton";
@@ -17,6 +17,7 @@ export default function History() {
   const [loading, setLoading] = useState(true);
   const [assessments, setAssessments] = useState([]);
   const [trends, setTrends] = useState({ points: [] });
+  const [searchQuery, setSearchQuery] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [selected, setSelected] = useState(null);
@@ -57,46 +58,73 @@ export default function History() {
     const dt = new Date(a.created_at);
     if (startDate && dt < new Date(`${startDate}T00:00:00`)) return false;
     if (endDate && dt > new Date(`${endDate}T23:59:59`)) return false;
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      const riskText = (a.predictions || [])
+        .map((p) => `${p.risk_category} ${p.prediction_type}`)
+        .join(" ")
+        .toLowerCase();
+      const hay = `${a.bmi_category} ${a.notes || ""} ${riskText}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
     return true;
   });
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-navy-900">
             Health Assessment History
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            Review past screenings, filter by date, inspect vital trends, or
-            remove records.
+            Review past screenings, filter by date or keyword, inspect vital
+            trends, or remove records.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <Calendar className="h-4 w-4 text-teal-600" />
-          <input
-            type="date"
-            value={startDate}
-            onChange={(e) => setStartDate(e.target.value)}
-            className="input-field !w-auto !py-1.5 !text-xs"
-            aria-label="Start date"
-          />
+        <div className="flex flex-wrap items-center gap-2.5 text-xs">
+          <div className="input-wrapper w-56">
+            <Search className="input-icon" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search BMI, risk, notes..."
+              className="input-field input-field-icon !h-10 !text-xs"
+              aria-label="Search assessments"
+            />
+          </div>
+
+          <div className="input-wrapper w-40">
+            <Calendar className="input-icon" />
+            <input
+              type="date"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              className="input-field input-field-icon !h-10 !text-xs"
+              aria-label="Start date"
+            />
+          </div>
           <span className="text-slate-400">to</span>
-          <input
-            type="date"
-            value={endDate}
-            onChange={(e) => setEndDate(e.target.value)}
-            className="input-field !w-auto !py-1.5 !text-xs"
-            aria-label="End date"
-          />
-          {(startDate || endDate) && (
+          <div className="input-wrapper w-40">
+            <Calendar className="input-icon" />
+            <input
+              type="date"
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+              className="input-field input-field-icon !h-10 !text-xs"
+              aria-label="End date"
+            />
+          </div>
+          {(searchQuery || startDate || endDate) && (
             <button
               onClick={() => {
+                setSearchQuery("");
                 setStartDate("");
                 setEndDate("");
               }}
-              className="btn-secondary !py-1.5 !px-3 !text-xs"
+              className="btn-secondary !py-2 !px-3 !text-xs"
             >
               Reset
             </button>

@@ -2,6 +2,8 @@
 
 import os
 import tempfile
+from unittest.mock import AsyncMock, patch
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -13,6 +15,7 @@ _tmp_db.close()
 os.environ["DATABASE_URL"] = f"sqlite:///{_tmp_db.name}"
 os.environ["SECRET_KEY"] = "test-secret-key-for-pytest-only-32-chars"
 
+from app.config import get_settings  # noqa: E402
 from app.database import Base, get_db  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models.user import AdminUser, User  # noqa: E402
@@ -50,6 +53,14 @@ def client():
         yield c
 
 
+def _auth_headers(client):
+    login_resp = client.post(
+        "/api/auth/login",
+        json={"email": "aarav@example.com", "password": "StrongPassword123!"},
+    )
+    return {"Authorization": f"Bearer {login_resp.json()['access_token']}"}
+
+
 def test_health_endpoint(client):
     resp = client.get("/api/health")
     assert resp.status_code == 200
@@ -66,7 +77,6 @@ def test_models_info_endpoint(client):
 
 
 def test_register_login_and_protected_routes(client):
-    # Unauthenticated request rejected
     assert client.get("/api/auth/me").status_code == 401
 
     reg_resp = client.post(
@@ -81,10 +91,8 @@ def test_register_login_and_protected_routes(client):
         },
     )
     assert reg_resp.status_code == 201
-    token = reg_resp.json()["access_token"]
     assert reg_resp.json()["user"]["email"] == "aarav@example.com"
 
-    # Duplicate email rejected
     dup_resp = client.post(
         "/api/auth/register",
         json={
@@ -96,15 +104,7 @@ def test_register_login_and_protected_routes(client):
     )
     assert dup_resp.status_code == 409
 
-    # Login succeeds
-    login_resp = client.post(
-        "/api/auth/login",
-        json={"email": "aarav@example.com", "password": "StrongPassword123!"},
-    )
-    assert login_resp.status_code == 200
-    headers = {"Authorization": f"Bearer {login_resp.json()['access_token']}"}
-
-    # Me & Profile
+    headers = _auth_headers(client)
     me_resp = client.get("/api/auth/me", headers=headers)
     assert me_resp.status_code == 200
     assert me_resp.json()["full_name"] == "Aarav Sharma"
@@ -117,18 +117,12 @@ def test_register_login_and_protected_routes(client):
     assert upd_resp.status_code == 200
     assert upd_resp.json()["age"] == 30
 
-    # Ordinary user cannot access admin dashboard
     assert client.get("/api/admin/dashboard", headers=headers).status_code == 403
 
 
-def test_assessment_predictions_history_and_chat(client):
-    login_resp = client.post(
-        "/api/auth/login",
-        json={"email": "aarav@example.com", "password": "StrongPassword123!"},
-    )
-    headers = {"Authorization": f"Bearer {login_resp.json()['access_token']}"}
+def test_assessment_predictions_history_and_delete(client):
+    headers = _auth_headers(client)
 
-    # Consent required
     no_consent = client.post(
         "/api/assessments",
         headers=headers,
@@ -151,7 +145,6 @@ def test_assessment_predictions_history_and_chat(client):
     )
     assert no_consent.status_code == 400
 
-    # Valid assessment
     assess_resp = client.post(
         "/api/assessments",
         headers=headers,
@@ -179,7 +172,6 @@ def test_assessment_predictions_history_and_chat(client):
     assert len(assess_data["predictions"]) == 3
     assessment_id = assess_data["id"]
 
-    # Standalone disease predictions
     d_resp = client.post(
         "/api/predictions/diabetes",
         headers=headers,
@@ -224,7 +216,6 @@ def test_assessment_predictions_history_and_chat(client):
     )
     assert g_resp.status_code == 200
 
-    # History and trends
     hist = client.get("/api/history", headers=headers)
     assert hist.status_code == 200
     assert len(hist.json()) == 1
@@ -233,33 +224,132 @@ def test_assessment_predictions_history_and_chat(client):
     assert trends.status_code == 200
     assert trends.json()["total_assessments"] == 1
 
-    # Chatbot normal wellness + emergency safety check
-    chat_normal = client.post(
-        "/api/chat",
-        headers=headers,
-        json={"message": "How can I support healthy blood pressure?", "include_health_context": True},
-    )
-    assert chat_normal.status_code == 200
-    assert chat_normal.json()["assistant_message"]["used_health_context"] is True
-    assert chat_normal.json()["assistant_message"]["is_emergency"] is False
-
-    chat_emergency = client.post(
-        "/api/chat",
-        headers=headers,
-        json={"message": "I am having severe chest pain and shortness of breath", "include_health_context": False},
-    )
-    assert chat_emergency.status_code == 200
-    assert chat_emergency.json()["assistant_message"]["is_emergency"] is True
-    assert "emergency" in chat_emergency.json()["assistant_message"]["content"].lower()
-
-    # Delete assessment
     del_resp = client.delete(f"/api/assessments/{assessment_id}", headers=headers)
     assert del_resp.status_code == 200
     assert client.get(f"/api/assessments/{assessment_id}", headers=headers).status_code == 404
 
 
+def test_chatbot_15_questions_followup_validation_and_provider_failures(client, monkeypatch):
+    headers = _auth_headers(client)
+
+    # 1. Invalid blank / whitespace-only messages rejected with 422
+    assert client.post("/api/chat", headers=headers, json={"message": ""}).status_code == 422
+    assert client.post("/api/chat", headers=headers, json={"message": "   \n  "}).status_code == 422
+
+    # 2. Emergency symptoms immediately trigger urgent safety guidance
+    em_resp = client.post(
+        "/api/chat",
+        headers=headers,
+        json={"message": "I am having severe chest pain and shortness of breath"},
+    )
+    assert em_resp.status_code == 200
+    assert em_resp.json()["assistant_message"]["is_emergency"] is True
+    assert "emergency" in em_resp.json()["assistant_message"]["content"].lower()
+
+    # Clear history before multi-turn AI tests
+    assert client.delete("/api/chat/history", headers=headers).status_code == 200
+
+    # 3. Missing AI provider key returns HTTP 503 (never fabricates answers)
+    monkeypatch.setenv("AI_PROVIDER", "gemini")
+    monkeypatch.setenv("GEMINI_API_KEY", "")
+    monkeypatch.setenv("OPENAI_API_KEY", "")
+    get_settings.cache_clear()
+    unconfigured = client.post(
+        "/api/chat",
+        headers=headers,
+        json={"message": "What is diabetes?"},
+    )
+    assert unconfigured.status_code == 503
+    assert "unavailable" in unconfigured.json()["detail"].lower() or "missing" in unconfigured.json()["detail"].lower()
+
+    # 4. Upstream provider HTTP error / timeout returns HTTP 503 without saving fake reply
+    monkeypatch.setenv("GEMINI_API_KEY", "test-gemini-key")
+    get_settings.cache_clear()
+
+    with patch("app.services.ai_service.httpx.AsyncClient") as mock_client_cls:
+        mock_instance = AsyncMock()
+        mock_instance.post.side_effect = httpx.ConnectError("Connection refused")
+        mock_client_cls.return_value.__aenter__.return_value = mock_instance
+
+        conn_fail = client.post(
+            "/api/chat",
+            headers=headers,
+            json={"message": "What is cholesterol?"},
+        )
+        assert conn_fail.status_code == 503
+
+    # 5. Test 15+ diverse health-related questions + follow-up conversation context
+    captured_payloads = []
+
+    async def fake_post(url, headers=None, json=None):
+        captured_payloads.append({"url": url, "json": json})
+        user_turns = [c for c in json["contents"] if c["role"] == "user"]
+        last_q = user_turns[-1]["parts"][0]["text"]
+        resp = httpx.Response(
+            200,
+            json={
+                "candidates": [
+                    {
+                        "content": {
+                            "parts": [
+                                {
+                                    "text": f"### Guidance\n\nEducational response regarding: {last_q}"
+                                }
+                            ]
+                        }
+                    }
+                ]
+            },
+        )
+        return resp
+
+    health_questions = [
+        "What is diabetes?",
+        "What food should I avoid?",  # follow-up context check
+        "Give me a daily diet plan.",  # follow-up context check
+        "How can I improve my heart health?",
+        "What does high systolic blood pressure mean?",
+        "How do LDL and HDL cholesterol differ?",
+        "Explain my BMI and why muscle mass matters.",
+        "How much weekly exercise is recommended for adults?",
+        "Tips to improve deep sleep quality?",
+        "How can I manage chronic work stress?",
+        "What does an HbA1c lab report value measure?",
+        "What is hypertension in simple medical terms?",
+        "What preventive health screenings matter in your 30s?",
+        "What are common safety considerations when taking ibuprofen?",
+        "How much water should an active adult drink daily?",
+        "I have a mild sore throat and fatigue, what general care helps?",
+    ]
+
+    with patch("app.services.ai_service.httpx.AsyncClient") as mock_client_cls:
+        mock_instance = AsyncMock()
+        mock_instance.post.side_effect = fake_post
+        mock_client_cls.return_value.__aenter__.return_value = mock_instance
+
+        for idx, q in enumerate(health_questions):
+            r = client.post(
+                "/api/chat",
+                headers=headers,
+                json={"message": q, "include_health_context": False},
+            )
+            assert r.status_code == 200
+            body = r.json()
+            assert body["mode"].startswith("gemini:")
+            assert q in body["assistant_message"]["content"]
+            # Verify multi-turn conversation history is sent on follow-up turns
+            if idx >= 1:
+                sent_contents = captured_payloads[-1]["json"]["contents"]
+                assert len(sent_contents) >= 3
+            if idx in (1, 2):
+                assert sent_contents[0]["parts"][0]["text"] == "What is diabetes?"
+
+    hist_resp = client.get("/api/chat/history", headers=headers)
+    assert hist_resp.status_code == 200
+    assert len(hist_resp.json()) == len(health_questions) * 2
+
+
 def test_admin_dashboard_and_user_isolation(client):
-    # Seed admin directly in test DB
     db = TestingSessionLocal()
     admin = User(
         full_name="Admin User",

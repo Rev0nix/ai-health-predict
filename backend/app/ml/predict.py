@@ -1,4 +1,4 @@
-"""ML inference engine loading trained Joblib pipelines with transparent demo fallback."""
+"""ML inference engine loading trained Joblib pipelines."""
 
 import json
 from datetime import datetime, timezone
@@ -9,6 +9,7 @@ from typing import Any, Dict, List, Optional
 import joblib
 import numpy as np
 import pandas as pd
+from fastapi import HTTPException, status
 
 MODELS_DIR = Path(__file__).resolve().parent / "models"
 METRICS_PATH = MODELS_DIR / "metrics_report.json"
@@ -21,10 +22,13 @@ EDUCATIONAL_DISCLAIMER = (
 
 
 @lru_cache(maxsize=8)
-def _load_artifact(filename: str) -> Optional[Dict[str, Any]]:
+def _load_artifact(filename: str) -> Dict[str, Any]:
     path = MODELS_DIR / filename
     if not path.exists():
-        return None
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"Trained ML model artifact '{filename}' is missing. Run 'python -m app.ml.train_all' on the backend.",
+        )
     return joblib.load(path)
 
 
@@ -33,7 +37,7 @@ def get_metrics_report() -> Dict[str, Any]:
     if not METRICS_PATH.exists():
         return {
             "trained_at": None,
-            "note": "Trained model artifacts not found. Demo mode active.",
+            "note": "Trained model artifacts not found. Run 'python -m app.ml.train_all' to generate models.",
             "models": {},
         }
     with open(METRICS_PATH, "r", encoding="utf-8") as fh:
@@ -63,8 +67,8 @@ def _build_vital_indicators(
     suggestions: List[str] = []
 
     if bmi is not None:
-        status = "Within reference" if 18.5 <= bmi < 25.0 else ("Low" if bmi < 18.5 else "Above reference")
-        indicators.append({"name": "BMI", "value": f"{bmi:.1f} kg/m²", "status": status})
+        bmi_status = "Within reference" if 18.5 <= bmi < 25.0 else ("Low" if bmi < 18.5 else "Above reference")
+        indicators.append({"name": "BMI", "value": f"{bmi:.1f} kg/m²", "status": bmi_status})
         if bmi >= 25.0:
             suggestions.append("Gradual weight management through balanced nutrition and regular physical movement may support lower cardiometabolic strain.")
 
@@ -122,22 +126,6 @@ def predict_diabetes(
         blood_glucose=blood_glucose,
     )
 
-    if artifact is None:
-        demo_score = min(95.0, max(5.0, (blood_glucose - 70) * 0.45 + max(0, bmi - 22) * 1.4 + (10 if family_history else 0)))
-        cat = _categorize_risk(demo_score)
-        return {
-            "prediction_type": "diabetes",
-            "model_name": "Demo Screening Heuristic (Model Not Trained)",
-            "is_demo_mode": True,
-            "risk_score": round(demo_score, 1),
-            "risk_category": cat,
-            "prediction_label": f"{cat} Statistical Diabetes Risk (Demo)",
-            "key_indicators": indicators,
-            "wellness_suggestions": suggestions,
-            "disclaimer": EDUCATIONAL_DISCLAIMER,
-            "created_at": datetime.now(timezone.utc),
-        }
-
     medians = artifact["feature_medians"]
     pedigree_val = diabetes_pedigree
     if pedigree_val is None:
@@ -192,29 +180,12 @@ def predict_heart_disease(
         cholesterol=cholesterol,
         heart_rate=heart_rate,
     )
-    # Remove default diastolic display if only systolic was passed
     indicators = [i for i in indicators if i["name"] != "Blood Pressure"]
     indicators.insert(0, {
         "name": "Systolic BP",
         "value": f"{systolic_bp:.0f} mmHg",
         "status": "Normal" if systolic_bp < 120 else ("Elevated" if systolic_bp < 140 else "High range"),
     })
-
-    if artifact is None:
-        demo_score = min(95.0, max(5.0, (age - 30) * 0.7 + max(0, systolic_bp - 115) * 0.45 + max(0, cholesterol - 180) * 0.12))
-        cat = _categorize_risk(demo_score)
-        return {
-            "prediction_type": "heart_disease",
-            "model_name": "Demo Screening Heuristic (Model Not Trained)",
-            "is_demo_mode": True,
-            "risk_score": round(demo_score, 1),
-            "risk_category": cat,
-            "prediction_label": f"{cat} Statistical Heart Risk (Demo)",
-            "key_indicators": indicators,
-            "wellness_suggestions": suggestions,
-            "disclaimer": EDUCATIONAL_DISCLAIMER,
-            "created_at": datetime.now(timezone.utc),
-        }
 
     sex_num = 1.0 if biological_sex.lower() == "male" else 0.0
     fbs_num = 1.0 if blood_glucose > 120.0 else 0.0
@@ -289,22 +260,6 @@ def predict_general_health(
         smoking_status=smoking_status,
         physical_activity_level=physical_activity_level,
     )
-
-    if artifact is None:
-        demo_score = min(95.0, max(5.0, (age - 25) * 0.6 + max(0, systolic_bp - 115) * 0.4 + (15 if smoking_status == "current" else 0)))
-        cat = _categorize_risk(demo_score)
-        return {
-            "prediction_type": "general",
-            "model_name": "Demo Screening Heuristic (Model Not Trained)",
-            "is_demo_mode": True,
-            "risk_score": round(demo_score, 1),
-            "risk_category": cat,
-            "prediction_label": f"{cat} General Cardiometabolic Risk (Demo)",
-            "key_indicators": indicators,
-            "wellness_suggestions": suggestions,
-            "disclaimer": EDUCATIONAL_DISCLAIMER,
-            "created_at": datetime.now(timezone.utc),
-        }
 
     row = {
         "male": 1.0 if biological_sex.lower() == "male" else 0.0,
