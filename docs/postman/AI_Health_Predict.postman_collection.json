@@ -1,0 +1,341 @@
+{
+  "info": {
+    "name": "AI Health Predict - Smart Healthcare Assistant API",
+    "description": "Postman collection covering Authentication, Users, Disease Risk Predictions, Health Assessments, History, AI Wellness Chat, and Admin Console with positive and negative test scripts.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8000" },
+    { "key": "token", "value": "" },
+    { "key": "assessmentId", "value": "1" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "System",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/health"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Service status ok', () => pm.expect(pm.response.json().status).to.eql('ok'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ML Models Info & Evaluation Metrics",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/predictions/models-info"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Register User (Positive)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Priya Nair\",\n  \"email\": \"priya.nair@example.com\",\n  \"password\": \"SecurePass123!\",\n  \"age\": 31,\n  \"gender\": \"female\",\n  \"consent_given\": true\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Created 201 or 409 if already seeded', () => pm.expect([201, 409]).to.include(pm.response.code));",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set('token', pm.response.json().access_token); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login User (Positive)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"priya.nair@example.com\",\n  \"password\": \"SecurePass123!\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Login 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('token', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login Invalid Password (Negative)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"priya.nair@example.com\",\n  \"password\": \"WrongPassword\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Rejects invalid password with 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Current User (/me)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "item": [
+        {
+          "name": "Get User Profile",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/profile"
+          }
+        },
+        {
+          "name": "Update User Profile",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/users/profile",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Priya R. Nair\",\n  \"age\": 32\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Predictions",
+      "item": [
+        {
+          "name": "Predict Diabetes Risk",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/predictions/diabetes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"age\": 44,\n  \"blood_glucose\": 138,\n  \"diastolic_bp\": 82,\n  \"bmi\": 29.4,\n  \"family_history\": true,\n  \"save_result\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Predict Heart Disease Risk",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/predictions/heart-disease",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"age\": 52,\n  \"biological_sex\": \"male\",\n  \"systolic_bp\": 136,\n  \"cholesterol\": 232,\n  \"blood_glucose\": 108,\n  \"heart_rate\": 148,\n  \"chest_pain_type\": 3,\n  \"exercise_angina\": false,\n  \"oldpeak\": 1.2,\n  \"save_result\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Predict General Health Risk",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/predictions/general",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"age\": 40,\n  \"biological_sex\": \"female\",\n  \"systolic_bp\": 118,\n  \"diastolic_bp\": 76,\n  \"bmi\": 23.8,\n  \"cholesterol\": 188,\n  \"blood_glucose\": 92,\n  \"heart_rate\": 70,\n  \"smoking_status\": \"never\",\n  \"physical_activity_level\": \"moderate\",\n  \"save_result\": true\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Health Assessments",
+      "item": [
+        {
+          "name": "Submit Full Health Assessment (Positive)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/assessments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"age\": 36,\n  \"biological_sex\": \"female\",\n  \"height_cm\": 164,\n  \"weight_kg\": 63,\n  \"systolic_bp\": 118,\n  \"diastolic_bp\": 76,\n  \"heart_rate\": 72,\n  \"blood_glucose\": 95,\n  \"cholesterol\": 185,\n  \"body_temperature\": 36.7,\n  \"physical_activity_level\": \"moderate\",\n  \"smoking_status\": \"never\",\n  \"family_history\": false,\n  \"consent_given\": true,\n  \"notes\": \"Morning fasting check\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Assessment created 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('assessmentId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Submit Assessment Without Consent (Negative)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/assessments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"age\": 36,\n  \"height_cm\": 164,\n  \"weight_kg\": 63,\n  \"systolic_bp\": 118,\n  \"diastolic_bp\": 76,\n  \"heart_rate\": 72,\n  \"blood_glucose\": 95,\n  \"cholesterol\": 185,\n  \"physical_activity_level\": \"moderate\",\n  \"smoking_status\": \"never\",\n  \"consent_given\": false\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Consent required returns 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List My Assessments",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/assessments"
+          }
+        },
+        {
+          "name": "Get Assessment By ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/assessments/{{assessmentId}}"
+          }
+        },
+        {
+          "name": "Delete Assessment By ID",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/assessments/{{assessmentId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Health History",
+      "item": [
+        {
+          "name": "List Health History",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/history"
+          }
+        },
+        {
+          "name": "Get Health Trends",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/history/trends"
+          }
+        }
+      ]
+    },
+    {
+      "name": "AI Health Assistant",
+      "item": [
+        {
+          "name": "Send Wellness Question",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/chat",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"What nutrition habits support healthy blood sugar levels?\",\n  \"include_health_context\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Emergency Safety Check",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/chat",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"I feel crushing chest pain and shortness of breath\",\n  \"include_health_context\": false\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Chat History",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/chat/history"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin Console",
+      "item": [
+        {
+          "name": "Get Admin Dashboard (Requires Admin JWT)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/dashboard"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 for admin or 403 for standard user', () => pm.expect([200, 403]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

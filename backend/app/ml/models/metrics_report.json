@@ -1,0 +1,234 @@
+{
+  "trained_at": "2026-11-27T15:02:47.661116+00:00",
+  "note": "Metrics are computed on held-out 20% stratified test splits from public academic datasets. These models are for educational statistical risk estimation only and are NOT clinically validated medical devices.",
+  "models": {
+    "diabetes": {
+      "dataset": "Pima Indians Diabetes (NIDDK/UCI)",
+      "total_samples": 768,
+      "train_samples": 614,
+      "test_samples": 154,
+      "positive_rate": 0.349,
+      "selected_algorithm": "DecisionTree",
+      "selected_metrics": {
+        "accuracy": 0.7727,
+        "precision": 0.6508,
+        "recall": 0.7593,
+        "f1_score": 0.7009,
+        "roc_auc": 0.7825
+      },
+      "all_candidates": {
+        "LogisticRegression": {
+          "accuracy": 0.7078,
+          "precision": 0.6,
+          "recall": 0.5,
+          "f1_score": 0.5455,
+          "roc_auc": 0.813
+        },
+        "RandomForest": {
+          "accuracy": 0.7273,
+          "precision": 0.6364,
+          "recall": 0.5185,
+          "f1_score": 0.5714,
+          "roc_auc": 0.8111
+        },
+        "DecisionTree": {
+          "accuracy": 0.7727,
+          "precision": 0.6508,
+          "recall": 0.7593,
+          "f1_score": 0.7009,
+          "roc_auc": 0.7825
+        },
+        "GradientBoosting": {
+          "accuracy": 0.7468,
+          "precision": 0.6531,
+          "recall": 0.5926,
+          "f1_score": 0.6214,
+          "roc_auc": 0.8317
+        }
+      },
+      "confusion_matrix": [
+        [
+          78,
+          22
+        ],
+        [
+          13,
+          41
+        ]
+      ],
+      "evaluation_plot": "diabetes_evaluation.png",
+      "clinical_validation_status": "Not clinically validated (educational screening model only)"
+    },
+    "heart_disease_full": {
+      "dataset": "UCI Cleveland Heart Disease (13 Clinical Features)",
+      "total_samples": 303,
+      "train_samples": 242,
+      "test_samples": 61,
+      "positive_rate": 0.4587,
+      "selected_algorithm": "RandomForest",
+      "selected_metrics": {
+        "accuracy": 0.9016,
+        "precision": 0.8667,
+        "recall": 0.9286,
+        "f1_score": 0.8966,
+        "roc_auc": 0.9578
+      },
+      "all_candidates": {
+        "LogisticRegression": {
+          "accuracy": 0.8689,
+          "precision": 0.8125,
+          "recall": 0.9286,
+          "f1_score": 0.8667,
+          "roc_auc": 0.9513
+        },
+        "RandomForest": {
+          "accuracy": 0.9016,
+          "precision": 0.8667,
+          "recall": 0.9286,
+          "f1_score": 0.8966,
+          "roc_auc": 0.9578
+        },
+        "DecisionTree": {
+          "accuracy": 0.8197,
+          "precision": 0.7931,
+          "recall": 0.8214,
+          "f1_score": 0.807,
+          "roc_auc": 0.8707
+        },
+        "GradientBoosting": {
+          "accuracy": 0.8525,
+          "precision": 0.7879,
+          "recall": 0.9286,
+          "f1_score": 0.8525,
+          "roc_auc": 0.9459
+        }
+      },
+      "confusion_matrix": [
+        [
+          29,
+          4
+        ],
+        [
+          2,
+          26
+        ]
+      ],
+      "evaluation_plot": "heart_full_evaluation.png",
+      "clinical_validation_status": "Not clinically validated (educational screening model only)"
+    },
+    "heart_disease_screening": {
+      "dataset": "UCI Cleveland Heart Disease (6 Vital Screening Features)",
+      "total_samples": 303,
+      "train_samples": 242,
+      "test_samples": 61,
+      "positive_rate": 0.4587,
+      "selected_algorithm": "RandomForest",
+      "selected_metrics": {
+        "accuracy": 0.7541,
+        "precision": 0.7097,
+        "recall": 0.7857,
+        "f1_score": 0.7458,
+        "roc_auc": 0.8474
+      },
+      "all_candidates": {
+        "LogisticRegression": {
+          "accuracy": 0.6885,
+          "precision": 0.6957,
+          "recall": 0.5714,
+          "f1_score": 0.6275,
+          "roc_auc": 0.8063
+        },
+        "RandomForest": {
+          "accuracy": 0.7541,
+          "precision": 0.7097,
+          "recall": 0.7857,
+          "f1_score": 0.7458,
+          "roc_auc": 0.8474
+        },
+        "DecisionTree": {
+          "accuracy": 0.6885,
+          "precision": 0.6667,
+          "recall": 0.6429,
+          "f1_score": 0.6545,
+          "roc_auc": 0.8268
+        },
+        "GradientBoosting": {
+          "accuracy": 0.7213,
+          "precision": 0.6774,
+          "recall": 0.75,
+          "f1_score": 0.7119,
+          "roc_auc": 0.7868
+        }
+      },
+      "confusion_matrix": [
+        [
+          24,
+          9
+        ],
+        [
+          6,
+          22
+        ]
+      ],
+      "evaluation_plot": "heart_screening_evaluation.png",
+      "clinical_validation_status": "Not clinically validated (educational screening model only)"
+    },
+    "general_health": {
+      "dataset": "Framingham Heart Study (Cardiometabolic Risk)",
+      "total_samples": 4240,
+      "train_samples": 3392,
+      "test_samples": 848,
+      "positive_rate": 0.1519,
+      "selected_algorithm": "LogisticRegression",
+      "selected_metrics": {
+        "accuracy": 0.6545,
+        "precision": 0.2389,
+        "recall": 0.5814,
+        "f1_score": 0.3386,
+        "roc_auc": 0.6956
+      },
+      "all_candidates": {
+        "LogisticRegression": {
+          "accuracy": 0.6545,
+          "precision": 0.2389,
+          "recall": 0.5814,
+          "f1_score": 0.3386,
+          "roc_auc": 0.6956
+        },
+        "RandomForest": {
+          "accuracy": 0.684,
+          "precision": 0.2416,
+          "recall": 0.5039,
+          "f1_score": 0.3266,
+          "roc_auc": 0.6639
+        },
+        "DecisionTree": {
+          "accuracy": 0.5436,
+          "precision": 0.1958,
+          "recall": 0.6434,
+          "f1_score": 0.3002,
+          "roc_auc": 0.6356
+        },
+        "GradientBoosting": {
+          "accuracy": 0.8349,
+          "precision": 0.3333,
+          "recall": 0.0853,
+          "f1_score": 0.1358,
+          "roc_auc": 0.6631
+        }
+      },
+      "confusion_matrix": [
+        [
+          480,
+          239
+        ],
+        [
+          54,
+          75
+        ]
+      ],
+      "evaluation_plot": "general_health_evaluation.png",
+      "clinical_validation_status": "Not clinically validated (educational screening model only)"
+    }
+  }
+}
