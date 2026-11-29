@@ -120,6 +120,45 @@ def test_register_login_and_protected_routes(client):
     assert client.get("/api/admin/dashboard", headers=headers).status_code == 403
 
 
+def test_google_auth_config_and_token_flow(client, monkeypatch):
+    # Config endpoint exposes public flag safely
+    monkeypatch.setenv("GOOGLE_CLIENT_ID", "")
+    get_settings.cache_clear()
+    cfg = client.get("/api/auth/config")
+    assert cfg.status_code == 200
+    assert cfg.json()["google_enabled"] is False
+
+    # Unconfigured Google login rejects cleanly with 503
+    no_cfg = client.post("/api/auth/google", json={"credential": "dummy-google-id-token"})
+    assert no_cfg.status_code == 503
+
+    # Configured Google client ID verifies token and auto-registers + logs in user
+    monkeypatch.setenv("GOOGLE_CLIENT_ID", "test-client-id.apps.googleusercontent.com")
+    get_settings.cache_clear()
+    cfg_on = client.get("/api/auth/config")
+    assert cfg_on.json()["google_enabled"] is True
+
+    with patch("app.services.auth_service.google_id_token.verify_oauth2_token") as mock_verify:
+        mock_verify.return_value = {
+            "email": "google.user@example.com",
+            "email_verified": True,
+            "name": "Google Wellness User",
+        }
+        res1 = client.post("/api/auth/google", json={"credential": "valid-id-token-123"})
+        assert res1.status_code == 200
+        assert res1.json()["user"]["email"] == "google.user@example.com"
+
+        # Second sign-in reuses same user cleanly
+        res2 = client.post("/api/auth/google", json={"credential": "valid-id-token-123"})
+        assert res2.status_code == 200
+        assert res2.json()["user"]["id"] == res1.json()["user"]["id"]
+
+        # Invalid token raises 401
+        mock_verify.side_effect = ValueError("Invalid token")
+        bad = client.post("/api/auth/google", json={"credential": "bad-id-token-123"})
+        assert bad.status_code == 401
+
+
 def test_assessment_predictions_history_and_delete(client):
     headers = _auth_headers(client)
 

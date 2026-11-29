@@ -43,6 +43,16 @@ export function AuthProvider({ children }) {
     return data.user;
   };
 
+  const googleLogin = async (credential) => {
+    const { data } = await authApi.googleLogin({
+      credential,
+      consent_given: true,
+    });
+    localStorage.setItem("ahp_token", data.access_token);
+    setUser(data.user);
+    return data.user;
+  };
+
   const logout = () => {
     localStorage.removeItem("ahp_token");
     setUser(null);
@@ -50,7 +60,16 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, setUser, loading, login, register, logout, refreshUser }}
+      value={{
+        user,
+        setUser,
+        loading,
+        login,
+        register,
+        googleLogin,
+        logout,
+        refreshUser,
+      }}
     >
       {children}
     </AuthContext.Provider>

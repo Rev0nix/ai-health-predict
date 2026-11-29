@@ -31,6 +31,9 @@ class Settings(BaseSettings):
     openai_base_url: str = "https://api.openai.com/v1"
     ai_timeout_seconds: float = 25.0
 
+    # Google OAuth 2.0 Sign-In (public Client ID only; verified server-side)
+    google_client_id: str = ""
+
     admin_email: str = "admin@aihealthpredict.local"
     admin_password: str = ""
 

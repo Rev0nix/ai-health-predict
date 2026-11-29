@@ -33,8 +33,10 @@ api.interceptors.response.use(
 );
 
 export const authApi = {
+  config: () => api.get("/api/auth/config"),
   register: (data) => api.post("/api/auth/register", data),
   login: (data) => api.post("/api/auth/login", data),
+  googleLogin: (data) => api.post("/api/auth/google", data),
   me: () => api.get("/api/auth/me"),
 };
 

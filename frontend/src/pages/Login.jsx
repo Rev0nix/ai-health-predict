@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, Lock, Mail } from "lucide-react";
 import Logo from "../components/common/Logo";
+import GoogleSignInButton from "../components/common/GoogleSignInButton";
 import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../context/ToastContext";
 import { extractApiError } from "../utils/formatters";
@@ -108,6 +109,8 @@ export default function Login() {
               <ArrowRight className="h-4 w-4" />
             </button>
           </form>
+
+          <GoogleSignInButton text="signin_with" />
 
           <div className="mt-6 border-t border-slate-100 pt-4 text-center text-xs text-slate-500">
             Don&apos;t have an account?{" "}

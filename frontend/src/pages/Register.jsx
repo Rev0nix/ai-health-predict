@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, Calendar, Lock, Mail, User } from "lucide-react";
 import Logo from "../components/common/Logo";
+import GoogleSignInButton from "../components/common/GoogleSignInButton";
 import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../context/ToastContext";
 import { extractApiError } from "../utils/formatters";
@@ -82,7 +83,15 @@ export default function Register() {
 
           {error && (
             <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
-              {error}
+              <span>{error}</span>
+              {error.toLowerCase().includes("already exists") && (
+                <Link
+                  to="/login"
+                  className="ml-2 font-bold underline text-rose-800"
+                >
+                  Sign in instead
+                </Link>
+              )}
             </div>
           )}
 
@@ -251,6 +260,8 @@ export default function Register() {
               <ArrowRight className="h-4 w-4" />
             </button>
           </form>
+
+          <GoogleSignInButton text="signup_with" />
 
           <div className="mt-6 border-t border-slate-100 pt-4 text-center text-xs text-slate-500">
             Already have an account?{" "}

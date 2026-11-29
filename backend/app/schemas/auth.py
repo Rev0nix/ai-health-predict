@@ -46,3 +46,17 @@ class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user: UserSummary
+
+
+class GoogleLoginRequest(BaseModel):
+    """Schema for Google Identity Services ID token authentication."""
+
+    credential: str = Field(..., min_length=10)
+    consent_given: bool = Field(default=True)
+
+
+class AuthConfigResponse(BaseModel):
+    """Public authentication configuration flags."""
+
+    google_enabled: bool
+    google_client_id: Optional[str] = None

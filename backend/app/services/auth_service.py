@@ -1,10 +1,14 @@
 """Authentication and user account service functions."""
 
+import secrets
 from fastapi import HTTPException, status
+from google.auth.transport import requests as google_requests
+from google.oauth2 import id_token as google_id_token
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.models.user import AdminUser, User
-from app.schemas.auth import LoginRequest, RegisterRequest
+from app.schemas.auth import GoogleLoginRequest, LoginRequest, RegisterRequest
 from app.schemas.user import PasswordChangeRequest, UserProfileUpdate
 from app.utils.logger import logger
 from app.utils.security import create_access_token, hash_password, verify_password
@@ -56,6 +60,66 @@ def authenticate_user(db: Session, payload: LoginRequest) -> tuple[User, str]:
 
     token = create_access_token(subject=str(user.id), role=user.role)
     logger.info("User authenticated id=%s role=%s", user.id, user.role)
+    return user, token
+
+
+def authenticate_google_user(
+    db: Session, payload: GoogleLoginRequest
+) -> tuple[User, str]:
+    """Verify a Google ID token, auto-register if new, and return (user, jwt_token)."""
+    settings = get_settings()
+    if not settings.google_client_id:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Google Sign-In is not configured on the server (GOOGLE_CLIENT_ID is missing).",
+        )
+
+    try:
+        id_info = google_id_token.verify_oauth2_token(
+            payload.credential,
+            google_requests.Request(),
+            settings.google_client_id,
+        )
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired Google sign-in token.",
+        )
+
+    if not id_info.get("email_verified") or not id_info.get("email"):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Google account email must be verified.",
+        )
+
+    normalized_email = id_info["email"].lower().strip()
+    user = db.query(User).filter(User.email == normalized_email).first()
+
+    if user is None:
+        display_name = (id_info.get("name") or normalized_email.split("@")[0]).strip()
+        user = User(
+            full_name=display_name[:120],
+            email=normalized_email,
+            hashed_password=hash_password(secrets.token_urlsafe(32)),
+            age=None,
+            gender=None,
+            role="user",
+            is_active=True,
+            consent_given=payload.consent_given,
+        )
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+        logger.info("Registered new Google user id=%s", user.id)
+    else:
+        if not user.is_active:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="This account has been deactivated. Contact an administrator.",
+            )
+        logger.info("Authenticated Google user id=%s", user.id)
+
+    token = create_access_token(subject=str(user.id), role=user.role)
     return user, token
 
 
