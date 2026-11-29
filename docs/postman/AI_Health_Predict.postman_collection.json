@@ -121,6 +121,25 @@
             "method": "GET",
             "url": "{{baseUrl}}/api/auth/me"
           }
+        },
+        {
+          "name": "Get Auth Config (Google OAuth Status)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/config"
+          }
+        },
+        {
+          "name": "Google Sign-In (ID Token)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/google",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"credential\": \"<google_id_token>\",\n  \"consent_given\": true\n}"
+            }
+          }
         }
       ]
     },

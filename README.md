@@ -108,7 +108,7 @@ cd backend
 
 ## API Endpoints Overview
 
-- **Auth**: `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`
+- **Auth**: `GET /api/auth/config`, `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/google`, `GET /api/auth/me`
 - **Users**: `GET /api/users/profile`, `PUT /api/users/profile`, `PUT /api/users/password`, `DELETE /api/users/profile`
 - **Assessments**: `POST /api/assessments`, `GET /api/assessments`, `GET /api/assessments/{id}`, `DELETE /api/assessments/{id}`
 - **Predictions**: `GET /api/predictions/models-info`, `POST /api/predictions/diabetes`, `POST /api/predictions/heart-disease`, `POST /api/predictions/general`
